@@ -1592,7 +1592,7 @@ const all=k=>{const own=Object.values(S.items).filter(x=>x&&x.kind===k);
   if(k!=="hl"&&k!=="task")return own;return own.concat(Object.values(BUILTIN).filter(b=>b.kind===k&&!S.items[b._k])).filter(x=>!x.hidden)};
 const get=k=>{const v=S.items[k]||BUILTIN[k];return v&&v.hidden?undefined:v};
 const meta=()=>get("meta_main")||{_k:"meta_main",kind:"meta",id:"main",reviewed:[],reviewTime:"21:00",scene:"auto"};
-function put(obj,quiet){obj._k=obj._k||obj.kind+"_"+obj.id;obj.upd=Date.now();S.items[obj._k]=obj;if(!quiet)render();persist(obj._k,obj)}
+function put(obj,quiet){obj._k=obj._k||obj.kind+"_"+obj.id;const newTask=obj.kind==="task"&&!quiet&&!obj.med&&!S.items[obj._k];obj.upd=Date.now();S.items[obj._k]=obj;if(!quiet)render();persist(obj._k,obj);if(newTask&&typeof remQueue==="function")remQueue()}
 function del(k){if(BUILTIN[k]){put(Object.assign({},BUILTIN[k],{hidden:true}));return}delete S.items[k];render();persist(k,null)}
 function persist(k,obj){
   if(S.mode==="db"){
@@ -3198,7 +3198,35 @@ function vWidgets(){const pin=!!meta().wpin,can="documentPictureInPicture" in wi
    <p class="muted" style="font-size:12px;margin:6px 2px 10px">${can?"Opens a small window that stays above your other apps on the laptop.":"Works on the laptop in Edge or Chrome. On the phone, use the pin below."}</p>
    <button class="btn ${pin?"soft":"primary"} block" data-act="wpinTog">${pin?"Unpin from the app":"📍 Pin inside the app"}</button>
    <p class="muted" style="font-size:12px;margin:6px 2px 0">Shows a small timer and to-do panel on every page of Lines.</p></div>
+  ${remCard()}
   ${vWidget()}`}
+/* ---- Apple Reminders: new to-dos go to the Reminders app (and its widgets) through a Shortcut ---- */
+const REM_SC="Lines Reminders";
+function remOn(){return !!meta().remSync}
+function remCanOpen(){return !window.LINES_MAC&&!window.LINES_APP&&!/Electron/.test(navigator.userAgent)}
+function remPending(){const m=meta(),sent=new Set(m.remSent||[]),since=m.remSince||0;return all("task").filter(t=>!t.med&&!t.done&&!t.hidden&&(t.created||0)>=since&&!sent.has(t.id))}
+function remLine(t){return [String(t.title||"").replace(/[|\n\r]+/g," ").trim(),t.date||"",t.time||""].join("|")}
+function remOpen(list){if(!list.length)return false;const txt=list.map(remLine).join("\n");
+  setMetaQ({remSent:[...new Set([...(meta().remSent||[]),...list.map(t=>t.id)])].slice(-3000)},true);
+  location.href="shortcuts://run-shortcut?name="+encodeURIComponent(REM_SC)+"&input=text&text="+encodeURIComponent(txt);return true}
+function remSend(auto){const p=remPending();if(!p.length){if(!auto)toast("Nothing new to send",1800);return}
+  if(!remCanOpen()){if(!auto)toast("Open Lines on your iPhone or in Safari to send these",3200);return}remOpen(p)}
+function remQueue(){if(!remOn())return;try{remSend(true)}catch(e){}}
+function remCard(){const on=remOn(),p=on?remPending():[],can=remCanOpen();
+  return `<div class="g"><div class="row between" style="align-items:center"><div><b>🔔 Apple Reminders</b><div class="muted" style="font-size:12px">Every new task also goes to Reminders, so it shows in the Reminders widget on your iPhone and Mac.</div></div>
+   <button class="chip ${on?"on":""}" data-act="remTog">${on?"On":"Off"}</button></div>
+   ${on?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" data-act="remSend" ${can?"":"disabled"}>Send ${p.length||""} new now</button><button class="btn soft" data-act="remToday" ${can?"":"disabled"}>Send all of today</button></div>
+   ${can?"":`<p class="muted" style="font-size:12px;margin:8px 2px 0">The Mac app can't open Shortcuts. Tasks you add here wait${p.length?` (${p.length} now)`:""} and go to Reminders the next time you open Lines on your iPhone.</p>`}`:""}
+   <details style="margin-top:10px"><summary class="muted" style="font-size:12.5px;font-weight:700">One-time setup: make the "${REM_SC}" shortcut</summary>
+   <ol class="muted" style="font-size:12.5px;line-height:1.6;padding-left:18px;margin:8px 0 0">
+    <li>Open <b>Shortcuts</b> → <b>+</b>, and name it exactly <b>${REM_SC}</b>.</li>
+    <li>Add <b>Split Text</b>: split <b>Shortcut Input</b> by <b>New Lines</b>.</li>
+    <li>Add <b>Repeat with Each</b> item in <b>Split Text</b>.</li>
+    <li>Inside it add <b>Split Text</b>: split <b>Repeat Item</b> by <b>Custom</b> → type <b>|</b></li>
+    <li>Add <b>Get Item from List</b> → <b>First Item</b> (this is the task name).</li>
+    <li>Add <b>Get Item from List</b> → <b>Item At Index 2</b> of the second Split Text (this is the date).</li>
+    <li>Add <b>Add New Reminder</b>: title = <b>First Item</b>, list = <b>Lines</b> (make the list in Reminders first), turn on <b>Due date</b> and set it to <b>Item At Index</b>.</li>
+    <li>Done. Turn this switch on and add a task to test it.</li></ol></details></div>`}
 function wpinHTML(){const p=pomo(),left=pLeft(p),mn=!!meta().wpinMin;const tt=tasksFor(today()),open=tt.filter(x=>!x.done);
   return `<div class="wpin ${mn?"min":""}"><div class="wpr"><button class="wpt" data-act="go" data-v="widgets"><span>${p.phase==="focus"?"🍅":"☕"}</span><b id="wptime">${mmss(left)}</b></button>
    <button class="wpb" data-act="pToggle" aria-label="Start or pause">${p.running?"❚❚":"▶"}</button><span class="wpc">${tt.length-open.length}/${tt.length}</span>
@@ -3217,7 +3245,7 @@ async function pipOpen(){if(!("documentPictureInPicture" in window))return toast
   d.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const f=ACT[el.dataset.act]||ACTX[el.dataset.act];if(f){e.preventDefault();f(el,e);setTimeout(pipRender,450)}});
   d.addEventListener("submit",e=>{e.preventDefault();const f=e.target,i=f.querySelector("input"),title=i&&i.value.trim();if(!title)return;sfx("pop");put({kind:"task",id:uid(),title,date:today(),time:"",prio:0,done:false,created:Date.now()});pipRender();const x=d.getElementById("qa-wdg");x&&x.focus()});
   PIP.addEventListener("pagehide",()=>{PIP=null});pipRender()}
-Object.assign(ACTX,{pipOpen:()=>pipOpen(),wpinTog:()=>{setMetaQ({wpin:!meta().wpin});toast(meta().wpin?"Pinned — it stays on every page 📍":"Unpinned",2000)},wpinMin:()=>setMetaQ({wpinMin:!meta().wpinMin})});
+Object.assign(ACTX,{remTog:()=>{const on=!remOn();setMetaQ(on?{remSync:true,remSince:Date.now()}:{remSync:false});toast(on?"New tasks will go to Reminders 🔔":"Reminders sync off",2200)},remSend:()=>remSend(false),remToday:()=>{const l=tasksFor(today()).filter(t=>!t.done);if(!l.length)return toast("No open tasks today",1800);if(!remCanOpen())return toast("Open Lines on your iPhone or in Safari",2600);remOpen(l)},pipOpen:()=>pipOpen(),wpinTog:()=>{setMetaQ({wpin:!meta().wpin});toast(meta().wpin?"Pinned — it stays on every page 📍":"Unpinned",2000)},wpinMin:()=>setMetaQ({wpinMin:!meta().wpinMin})});
 function vMrcp(){if(S.medTab==="anki")S.medTab="today";S.medTab=S.medTab||"today";if(S.medTab==="sched")S.medTab="plan";const T=[["today","Today"],["plan","Plan"],["exam","Study"],["todo","To-do"]];
   const pk=mcfg().pack;if(!QP&&pk&&pk.n)medPack().then(p=>{if(p&&S.tab==="mrcp")render()});
   if(pk&&pk.n&&(pk.v||1)<3&&localStorage.getItem("lines-code")&&!window._pkUp){window._pkUp=1;setTimeout(()=>medLoadPack(null,false),600)}
