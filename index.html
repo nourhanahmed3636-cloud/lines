@@ -1802,7 +1802,11 @@ function vHome(){
    <div class="hh"><div class="hrow"><button class="avatar" data-act="go" data-v="stats" aria-label="Insights"><b>N</b></button>
     <div class="pills"><span>🔥 ${st}</span><span>✨ ${hls.length}</span><button class="iconbtn themebtn" style="width:36px;height:36px;border-radius:12px" data-act="theme" aria-label="Light or dark"></button><button class="iconbtn" style="width:36px;height:36px;border-radius:12px" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button></div></div>
     <div class="greet"><h1>${hi}, Nourhan</h1><p>${st?`Day ${st} — keep the streak alive ✨`:"Make today productive and creative ✨"}</p></div></div></div>
-  <div class="lift">${pomoMini()}
+  <div class="lift">
+  <div class="g"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">To-do · today</h3><span class="addround" data-act="newTask" data-v="${today()}">+</span></div>
+   ${tt.length?tt.map(taskRow).join(""):`<div class="muted">Nothing yet — add your first task 👇</div>`}${qa("qa-home",today())}</div>
+  ${overdue.length?`<div class="g" style="border-color:#ffd4e4"><h3 style="color:#e0457b">Overdue · ${overdue.length}</h3>${overdue.slice(0,5).map(taskRow).join("")}</div>`:""}
+  ${pomoMini()}
   <div class="g"><div class="row between"><h3 style="margin:0">Today's focus</h3><span class="count">${tt.length?`${tt.length-left.length}/${tt.length}`:"0"}</span></div>
    <div class="mini">${minis.map(m=>`<div class="${m.c}"><span${dir(m.t)}>${esc(m.t)}</span><small>${esc(m.s)}</small></div>`).join("")}</div>
    <button class="btn indigo block" data-act="goReview">${done?"Review again":"Start daily review"}</button></div>
@@ -1820,9 +1824,6 @@ function vHome(){
    </div><div class="cdots"><i class="on"></i><i></i><i></i></div></div>
   <div class="g"><div class="streak"><div class="trophy">🏆</div><div style="flex:1"><b style="font-size:16px">${st?`You're on a ${st}-day streak!`:"Start your streak today"}</b><div class="muted">Longest: ${longest()} day${longest()===1?"":"s"} · review daily to grow it</div></div></div>
    <div class="week">${wk.map(k=>`<div>${parseD(k).toLocaleDateString("en-GB",{weekday:"narrow"})}<b class="${revSet.has(k)?"on":""} ${k===today()?"today":""}">${revSet.has(k)?"✓":parseD(k).getDate()}</b></div>`).join("")}</div></div>
-  <div><h2>Today <span class="addround" data-act="newTask" data-v="${today()}">+</span></h2>
-  <div class="g">${tt.length?tt.map(taskRow).join(""):`<div class="muted">Nothing yet — add your first task 👇</div>`}${qa("qa-home",today())}</div></div>
-  ${overdue.length?`<div class="g" style="border-color:#ffd4e4"><h3 style="color:#e0457b">Overdue · ${overdue.length}</h3>${overdue.slice(0,5).map(taskRow).join("")}</div>`:""}
   <div><h2>This week <span class="link" data-act="go" data-v="stats">See insights →</span></h2><div class="g">${areaChart(wk.map(k=>activity(k)),wk.map(k=>parseD(k).toLocaleDateString("en-GB",{weekday:"short"})),140)}</div></div>
   ${reading.length?`<div><h2>Currently reading</h2><div class="stories">${reading.map(b=>{const p=PALETTES[hash(b.id)%PALETTES.length];return `<div class="story" data-act="book" data-id="${b.id}"><div class="ring"><div class="in" style="background:linear-gradient(150deg,${p[0]},${p[1]})">${esc([...b.t][0])}</div></div><span${dir(b.t)}>${esc(b.t)}</span></div>`}).join("")}</div></div>`:""}
   ${pick?`<div><h2>A line for today</h2>${hlCard(pick)}</div>`:""}`;
