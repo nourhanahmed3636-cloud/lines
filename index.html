@@ -3204,6 +3204,8 @@ function vWidgets(){const pin=!!meta().wpin,can="documentPictureInPicture" in wi
 /* ---- Apple Reminders: new to-dos go to the Reminders app (and its widgets) through a Shortcut ---- */
 const REM_SC="Lines Reminders";
 function remOn(){return !!meta().remSync}
+/* 13 Dec: she asked for nothing to go to Apple Reminders — switch the sync off once (she can turn it back on in Widgets) */
+setTimeout(()=>{try{const m=meta();if(!m.remOff1213){setMetaQ(m.remSync?{remSync:false,remPlan:false,remOff1213:1}:{remOff1213:1},true)}}catch(e){}},1500);
 function remCanOpen(){return !window.LINES_MAC&&!window.LINES_APP&&!/Electron/.test(navigator.userAgent)}
 function remPlanTasks(upto){const m=meta(),sent=new Set(m.remSent||[]),t0=today();return all("task").filter(t=>t.lp&&!t.done&&t.date>=t0&&t.date<=upto&&!sent.has(t.id)).sort((a,b)=>a.date.localeCompare(b.date))}
 function remPending(){const m=meta(),sent=new Set(m.remSent||[]),since=m.remSince||0;const own=all("task").filter(t=>!t.med&&!t.done&&!t.hidden&&(t.created||0)>=since&&!sent.has(t.id));return m.remPlan?own.concat(remPlanTasks(dkey(addDays(new Date(),7)))):own}
