@@ -2820,8 +2820,13 @@ setTimeout(()=>{try{sndKeep()}catch(e){}},1200);
 const MSUBJ=["Cardiology","Respiratory","Gastroenterology","Endocrinology","Neurology","Nephrology","Rheumatology","Haematology","Infectious diseases","Dermatology","Psychiatry","Pharmacology & toxicology","Clinical sciences","Ophthalmology","Mixed"];
 const MCOL=["#e11d48","#0ea5e9","#f59e0b","#8b5cf6","#6366f1","#14b8a6","#ec4899","#dc2626","#16a34a","#d946ef","#0891b2","#ea580c","#2563eb","#65a30d","#64748b"];
 const MKW=[/cardi|heart|myocard|ecg|valv|aort|mitral|angina|pericard|arrhythm|hypertens/i,/respir|lung|pulmon|asthma|copd|chest|pleur|bronch/i,/gastro|git\b|liver|hepat|bowel|colon|pancrea|oesoph|gut|bili/i,/endocr|diabet|thyro|adrenal|pituit|metabol|bone|calcium/i,/neuro|brain|stroke|epilep|nerve|spinal|headache|movement/i,/nephro|renal|kidney|electrolyt|fluid|acid/i,/rheumat|arthrit|joint|connective|vasculit|lupus|musculo/i,/haemat|hemat|blood|anaem|anem|oncolog|cancer|leuk|lymph|coag/i,/infect|microb|virus|bacter|hiv|tropical|sexual|gum\b|antibio/i,/derma|skin/i,/psych|mental|mood|behavio/i,/pharma|drug|toxic|poison|therapeut/i,/basic|science|genetic|immun|statistic|epidemiol|physiol|biochem|cell|molecular|anatomy/i,/ophthal|eye|vision|retina/i];
-const MDEF={exam:"2027-05-26",appOpen:"2027-03-09",appClose:"2027-03-16",revWeeks:4,off:[5],dailyN:10,perDay:20};
-const mcfg=()=>Object.assign({},MDEF,meta().med||{});
+const MDEF={exam:"2027-09-29",appOpen:"2027-07-13",appClose:"2027-07-20",revWeeks:12,off:[5],dailyN:10,perDay:20};
+const mcfg=()=>{const m=Object.assign({},meta().med||{});if(m.exam&&m.exam<"2027-09-29"){["exam","appOpen","appClose","revWeeks"].forEach(k=>delete m[k])}return Object.assign({},MDEF,m)};
+function medMig(){const m=meta();if(m.mig929)return;const o=Object.assign({},m.med||{});if(o.exam&&o.exam<"2027-09-29")["exam","appOpen","appClose","revWeeks"].forEach(k=>delete o[k]);
+  const e=get("task_mp_exam");if(e&&e.date!=="2027-09-29")put(Object.assign({},e,{date:"2027-09-29",end:""}),true);
+  const a=get("task_mp_app");if(a&&a.date!=="2027-07-13")put(Object.assign({},a,{title:"📝 Apply for MRCP Part 1 (closes 8am UK on 20 Jul)",date:"2027-07-13",end:"2027-07-19"}),true);
+  const r=get("task_mp_rev");if(r&&r.date!=="2027-07-07")put(Object.assign({},r,{date:"2027-07-07",end:"2027-09-26"}),true);
+  setMetaQ({med:o,mig929:true},true)}
 const setM=(p,q)=>setMetaQ({med:Object.assign({},meta().med||{},p)},q);
 const msubj=i=>MSUBJ[i]||"Mixed",mcol=i=>MCOL[i]||"#64748b";
 const guessSubj=t=>{const i=MKW.findIndex(r=>r.test(t));return i<0?14:i};
@@ -3101,7 +3106,7 @@ async function ocrPrep(f){try{const u=URL.createObjectURL(f);const im=await new 
   for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return cv}catch(e){return f}}
 
 /* ---- view ---- */
-function medHero(){const c=mcfg(),d=daysTo(c.exam),ch=chaps(),dn=ch.filter(x=>x.studied).length,pc=ch.length?Math.round(dn/ch.length*100):0;
+function medHero(){try{medMig()}catch(e){}const c=mcfg(),d=daysTo(c.exam),ch=chaps(),dn=ch.filter(x=>x.studied).length,pc=ch.length?Math.round(dn/ch.length*100):0;
   const ao=daysTo(c.appOpen),ac=daysTo(c.appClose);const app=ao>0?`📝 Application opens in ${ao} days (${fmt(c.appOpen,{day:"numeric",month:"short"})})`:ac>=0?`⚠️ Apply now — closes ${fmt(c.appClose,{day:"numeric",month:"short"})}, 8am UK`:"";
   return `<div class="mhero"><svg class="ecg" viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0 34 H120 l8 -4 l6 4 H160 l6 -26 l8 50 l7 -32 l5 8 H260 l8 -5 l6 5 H400"/></svg>
    <div class="row between" style="align-items:flex-start"><div><div class="mh-k">Milestone 1 · MRCP(UK) Part 1</div><div class="mh-d"><b>${Math.max(0,d)}</b> days</div><div class="mh-s">to ${fmt(c.exam,{weekday:"short",day:"numeric",month:"long",year:"numeric"})}</div></div>
@@ -3277,11 +3282,11 @@ function chapAddSheet(){let parsed=[];
     el.querySelector("#ch-save").onclick=()=>{if(!parsed.length)return toast("No chapters found yet");saveChapters(parsed);closeSheet();sfx("success");toast(`${parsed.length} chapters added`);setTimeout(()=>medSetSheet(true),450)}})}
 function medSetSheet(first){const c=mcfg();const W=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];let off=c.off.slice();
   sheet(`<h3 style="font-size:20px">${first?"Make your plan ✨":"Plan settings"}</h3>
-   <div class="row"><div style="flex:1;min-width:0"><label class="l">Exam date</label><input type="date" id="ms-ex" style="width:100%" value="${c.exam}"></div><div style="flex:1;min-width:0"><label class="l">Final revision</label><select id="ms-rw">${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===c.revWeeks?"selected":""}>${n} weeks</option>`).join("")}</select></div></div>
+   <div class="row"><div style="flex:1;min-width:0"><label class="l">Exam date</label><input type="date" id="ms-ex" style="width:100%" value="${c.exam}"></div><div style="flex:1;min-width:0"><label class="l">Final revision</label><select id="ms-rw">${[2,3,4,5,6,8,10,12].map(n=>`<option value="${n}" ${n===c.revWeeks?"selected":""}>${n} weeks</option>`).join("")}</select></div></div>
    <div class="row"><div style="flex:1;min-width:0"><label class="l">Application opens</label><input type="date" id="ms-ao" style="width:100%" value="${c.appOpen}"></div><div style="flex:1;min-width:0"><label class="l">Closes</label><input type="date" id="ms-ac" style="width:100%" value="${c.appClose}"></div></div>
    <label class="l">Days off</label><div class="chips" id="ms-off" style="flex-wrap:wrap">${W.map((w,i)=>`<button type="button" class="chip ${off.includes(i)?"on":""}" data-d="${i}">${w}</button>`).join("")}</div>
    <div class="row"><div style="flex:1;min-width:0"><label class="l">New cards a day</label><select id="ms-pd">${[10,15,20,30,40,60].map(n=>`<option ${n===c.perDay?"selected":""}>${n}</option>`).join("")}</select></div><div style="flex:1;min-width:0"><label class="l">Exam questions</label><select id="ms-n">${[5,10,15,20,30].map(n=>`<option ${n===c.dailyN?"selected":""}>${n}</option>`).join("")}</select></div></div>
-   <p class="muted" style="font-size:12px;margin-top:10px">Dates are from the MRCP(UK) site for the May 2027 sitting (2027/2). Change them if you sit a different one.</p>
+   <p class="muted" style="font-size:12px;margin-top:10px">Dates are from the MRCP(UK) site for the September 2027 sitting (2027/3). Change them if you sit a different one.</p>
    <button class="btn primary block" style="margin-top:12px" id="ms-go">${first||!c.planned?"✨ Make my plan":"Save & re-plan"}</button>`,el=>{
     el.querySelector("#ms-off").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=+b.dataset.d;off=off.includes(d)?off.filter(x=>x!==d):off.concat(d);b.classList.toggle("on")};
     el.querySelector("#ms-go").onclick=()=>{setM({exam:el.querySelector("#ms-ex").value||c.exam,revWeeks:+el.querySelector("#ms-rw").value,appOpen:el.querySelector("#ms-ao").value,appClose:el.querySelector("#ms-ac").value,off,dailyN:+el.querySelector("#ms-n").value,perDay:+el.querySelector("#ms-pd").value},true);closeSheet();if(chaps().length)medPlan();else render()}})}
