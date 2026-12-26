@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><meta name=robots content=noindex><title>test</title>
-<body style="margin:0;display:flex;gap:10px;font:12px monospace"><iframe id=f src="preview-focus.html" style="width:390px;height:844px;border:1px solid #888;flex:none"></iframe><div><button id=b>Run checks</button><pre id=o style="white-space:pre-wrap;max-width:560px"></pre></div>
+<body style="margin:0;display:flex;gap:10px;font:12px monospace"><iframe id=f style="width:390px;height:844px;border:1px solid #888;flex:none"></iframe><div><button id=b>Run checks</button><pre id=o style="white-space:pre-wrap;max-width:560px"></pre></div>
 <script>
-const o=document.getElementById("o"),f=document.getElementById("f");const L=(ok,n,x)=>{o.textContent+=(ok?"PASS ":"FAIL ")+n+(x!==undefined?"  ["+x+"]":"")+"\n"};
+document.getElementById("f").src="preview-focus.html"+location.search;const o=document.getElementById("o"),f=document.getElementById("f");const L=(ok,n,x)=>{o.textContent+=(ok?"PASS ":"FAIL ")+n+(x!==undefined?"  ["+x+"]":"")+"\n"};
 const zz=ms=>new Promise(r=>setTimeout(r,ms));
 document.getElementById("b").onclick=async()=>{o.textContent="";const w=f.contentWindow,E=c=>w.eval(c),D=()=>w.document;
  const W=()=>D().getElementById("pwheel"),tap=q=>D().querySelector(q).click(),spin=async n=>{W().scrollTop=(n-1)*44;await zz(260)};
