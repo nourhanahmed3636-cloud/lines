@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><meta name=robots content=noindex><title>test</title>
+<body style="margin:0;display:flex;gap:10px;font:12px monospace"><iframe id=f src="preview-focus.html" style="width:390px;height:844px;border:1px solid #888;flex:none"></iframe><div><button id=b>Run checks</button><pre id=o style="white-space:pre-wrap;max-width:560px"></pre></div>
+<script>
+const o=document.getElementById("o"),f=document.getElementById("f");const L=(ok,n,x)=>{o.textContent+=(ok?"PASS ":"FAIL ")+n+(x!==undefined?"  ["+x+"]":"")+"\n"};
+const zz=ms=>new Promise(r=>setTimeout(r,ms));
+document.getElementById("b").onclick=async()=>{o.textContent="";const w=f.contentWindow,E=c=>w.eval(c),D=()=>w.document;
+ const pt=(deg,rad=112)=>{const r=D().getElementById("pdial").getBoundingClientRect(),k=r.width/260,a=deg*Math.PI/180;return {clientX:r.left+r.width/2+rad*k*Math.sin(a),clientY:r.top+r.height/2-rad*k*Math.cos(a)}};
+ const pe=(t,p,type="touch",id=7)=>{const e=new w.PointerEvent(t,{...p,pointerId:id,pointerType:type,isPrimary:true,button:t==="pointermove"?-1:0,bubbles:true,cancelable:true});D().getElementById("pdial").dispatchEvent(e);return e};
+ const te=(t,p)=>{const d=D().getElementById("pdial");const T=new w.Touch({identifier:1,target:d,...p});const e=new w.TouchEvent(t,{touches:t==="touchend"?[]:[T],changedTouches:[T],bubbles:true,cancelable:true});d.dispatchEvent(e);return e.defaultPrevented};
+ const drag=(from,to,rad=112,end="pointerup")=>{pe("pointerdown",pt(from,rad));const n=Math.max(2,Math.ceil(Math.abs(to-from)/5));for(let i=1;i<=n;i++)pe("pointermove",pt(from+(to-from)*i/n,rad));const live=D().getElementById("ptime").textContent;pe(end,pt(to,rad));return live};
+ const st=()=>E("({f:pcfg().f,s:pcfg().s,l:pcfg().l,left:Math.round(pLeft(pomo())),tot:pomo().tot||null,run:pomo().running,ph:pomo().phase})");
+ try{
+ E("S.items={};setMetaQ({sound:false,pomoCfg:{f:25,s:5,l:15,r:4,auto:true,mix:{}}});S.tab='home';render()");await zz(200);
+ let c=D().querySelector(".hfoc");L(!!c&&c===D().querySelector(".lift").firstElementChild,"home: focus card is first");L(c.textContent.includes("25:00"),"home shows 25:00");
+ const cr=c.getBoundingClientRect();L(cr.top<700&&cr.right<=390&&c.scrollWidth<=c.clientWidth+1,"home card fits and is on the first screen",Math.round(cr.top)+"-"+Math.round(cr.bottom));
+ D().querySelector(".hfgo").click();await zz(1300);L(st().run,"home Start starts");L(D().querySelector(".hfgo").textContent.includes("Pause"),"button is Pause");L(/24:5\d/.test(D().getElementById("pmini").textContent),"home clock counts",D().getElementById("pmini").textContent);L(E("S.tab")==="home","stays on home");
+ D().querySelector(".hfgo").click();L(!st().run&&st().left<1500,"home Pause pauses",st().left);L(D().querySelector(".hfgo").textContent.includes("Resume"),"button is Resume");
+ E("ACT.pReset()");L(D().querySelector(".hfgo").textContent.includes("Start"),"after reset: Start");
+ D().querySelector(".hfr").click();await zz(200);L(E("S.tab")==="focus","clock opens Focus");
+ // idle drag
+ let live=drag(150,240);L(live==="40:00"&&st().f===40&&st().left===2400,"idle drag knob 25 to 40",live+" "+JSON.stringify(st()));L(D().body.textContent.includes("Focus40 min"),"settings card shows 40");
+ live=drag(60,30);L(st().f===35,"drag from elsewhere on ring is relative 40 to 35",live);
+ live=drag(210,210+330);L(st().f===90,"past a full turn: 90",live);
+ drag(180,180+1500);L(st().f===180,"stops at 180",st().f);drag(0,-3000);L(st().f===1,"stops at 1",st().f);
+ pe("pointerdown",pt(270));pe("pointerup",pt(270));L(st().f===45,"tap at 45",st().f);
+ drag(0,90,20);L(st().f===45,"middle does nothing",st().f);
+ drag(270,300,112,"pointercancel");L(st().f===45&&D().getElementById("ptime").textContent==="45:00","cancel restores",st().f);
+ L(te("touchstart",pt(270))===true,"touch on knob holds page");L(te("touchstart",pt(90))===true,"touch on ring holds page (idle)");L(te("touchstart",pt(90,30))===false,"touch in the middle scrolls page");L(te("touchmove",pt(90))===false,"no drag: move scrolls");
+ pe("pointerdown",pt(270));pe("pointermove",pt(280));L(te("touchmove",pt(280))===true,"during drag page held");E("render()");L(D().getElementById("pdial").classList.contains("drag"),"redraw does not break a drag");pe("pointermove",pt(270));pe("pointerup",pt(270));L(st().f===45,"back to 45",st().f);
+ // running
+ drag(270,150);L(st().f===25,"25 again",st().f);E("pStart()");E("setPomo({endAt:Date.now()+15*60000})");await zz(100); // 10 min gone
+ drag(300,330);L(Math.abs(st().left-900)<3&&st().run,"running: ring away from dot ignored",JSON.stringify(st()));L(te("touchstart",pt(300))===false,"running: ring away from dot scrolls");
+ drag(90,150);L(st().run&&Math.abs(st().left-1500)<3&&Math.abs(st().tot-2100)<4&&st().f===25,"running drag: 15 left to 25 left, total 35, usual stays 25",JSON.stringify(st()));
+ E("ACT.pCfg()");await zz(100);D().getElementById("pc-f").value="50";D().getElementById("pc-s2").click();await zz(100);L(st().run&&Math.abs(st().tot-2100)<4&&st().f===50,"settings edit while running keeps session",JSON.stringify(st()));
+ E("setPomo({endAt:Date.now()+200})");await zz(1200);let fs=E("all('focus').map(x=>x.min).join()");L(fs==="35","logged 35 minutes",fs);L(st().ph==="short"&&st().run&&st().tot===300,"auto-start break ok",JSON.stringify(st()));
+ E("pPause()");drag(29,59);L(st().ph==="short"&&st().s===5&&Math.abs(st().left-600)<2,"paused break: only this one changes",JSON.stringify(st()));
+ E("ACT.pReset()");L(st().left===300&&!st().tot,"reset returns to usual");drag(30,30+720);L(st().s===60,"break max 60",st().s);
+ // old saved session without tot
+ E("setMetaQ({pomoCfg:{f:25,s:5,l:15,r:4,auto:false,mix:{}},pomo:{phase:'focus',running:true,endAt:Date.now()+200,left:1500,round:0,taskId:''}})");await zz(1200);fs=E("all('focus').map(x=>x.min).join()");L(fs.split(",").sort().join()==="25,35","session started before the update logs 25",fs);
+ E("setMetaQ({pomo:{phase:'focus',running:false,endAt:null,left:600,round:0,taskId:''}})");drag(60,120);L(st().tot===2100&&st().left===1200&&st().f===25,"old paused session adjusts",JSON.stringify(st()));
+ D().getElementById("pdial").focus();D().getElementById("pdial").dispatchEvent(new w.KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true,cancelable:true}));L(st().left===1260,"arrow key +1",st().left);
+ // stopwatch on home
+ E("ACT.pReset();setMetaQ({fmode:'sw'});S.tab='home';render()");L(D().querySelector(".hfoc").textContent.includes("Stopwatch"),"home shows stopwatch when that is her mode");D().querySelector(".hfgo").click();await zz(1300);L(/00:01/.test(D().getElementById("swmini").textContent),"stopwatch runs from home",D().getElementById("swmini").textContent);D().querySelector(".hfgo").click();L(!E("sw().running"),"stopwatch pauses from home");
+ E("ACTX.swReset&&ACTX.swReset();setMetaQ({fmode:'pomo',sw:{running:false,startAt:0,acc:0,laps:[],began:0}});S.tab='widget';render()");L(D().getElementById("ptime").textContent==="25:00","widget ok");E("S.tab='widgets';render();S.tab='focus';render()");
+ }catch(e){L(false,"error "+e.stack)}
+ o.textContent+="DONE";
+}
+</script>
