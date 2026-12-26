@@ -1122,7 +1122,8 @@ button.pclock:active{transform:scale(.97)}
 .hft{flex:1;min-width:0;text-align:left;padding:0;color:var(--ink)}
 .hft b{display:block;font-size:16px;font-weight:800}
 .hft span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hfgo{flex:none;height:50px;min-width:104px;padding:0 14px}
+.hfgo{flex:none;height:50px;min-width:104px;padding:0 14px}.hfgo.ic{min-width:54px;width:54px;padding:0;font-size:18px}
+.hfsv{flex:none;width:50px;height:50px;border-radius:17px;color:#2fb38f!important;font-size:20px;font-weight:800}
 
 /* stopwatch */
 .swtime{font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -2460,7 +2461,7 @@ function setMix(mix,quiet){setMetaQ({pomoCfg:Object.assign(pcfg(),{mix,snd:Objec
 function vFocus(){
   const smx=pmix();sndWarm(smx);const c=pcfg(),p=pomo(),left=pLeft(p),tot=pTot(p,c),pct=1-left/tot;const R=112,C=2*Math.PI*R;
   const t=p.taskId&&get("task_"+p.taskId);const days=[...Array(7)].map((_,i)=>dkey(addDays(new Date(),i-6)));const fm=days.map(focusMin);const mx=Math.max(25,...fm);
-  const todayMin=focusMin(today()),todaySes=focusOn(today()).length;
+  const todayMin=focusMin(today()),todaySes=focusOn(today()).length,sv=pDone(p);
   return `<div class="row between" style="align-items:flex-end"><div><div class="eyebrow">Deep work</div><h1>Focus</h1><p class="sub">${PH[p.phase][1]}</p></div><button class="chip on" data-act="go" data-v="widgets">📌 Pin</button></div>
   ${seg([["pomo","🍅 Pomodoro"],["sw","⏱️ Stopwatch"]],meta().fmode||"pomo","fMode")}
   ${(meta().fmode||"pomo")==="sw"?swCard(t):`${seg([["focus","🍅 Focus"],["short","Short break"],["long","Long break"]],p.phase,"pPhase")}
@@ -2473,10 +2474,12 @@ function vFocus(){
      <span class="pdots">${[...Array(c.r)].map((_,i)=>`<i class="${i<(p.round%c.r)||(p.round>0&&p.round%c.r===0&&p.phase==="long")?"on":""}"></i>`).join("")}</span>`}</div></${PICK?"div":"button"}>
    <div>${PICK?`<button class="phint ok" data-act="pPickOk">✓ Done</button>`:`<button class="phint" data-act="pPick">Tap the circle to change the time</button>`}</div>
    <button class="taskpick" data-act="pTask">${t?`🎯 <span dir="auto">${esc(t.title)}</span>`:"＋ Choose a task to focus on"}</button>
-   <div class="row" style="margin-top:16px;justify-content:center;gap:14px">
+   <div class="row" style="margin-top:16px;justify-content:center;gap:${sv?9:14}px">
     <button class="iconbtn" style="width:52px;height:52px;border-radius:18px" data-act="pReset" aria-label="Reset">↺</button>
-    <button class="btn indigo" style="width:150px;height:60px;border-radius:22px;font-size:17px" data-act="pToggle">${p.running?"❚❚ Pause":"▶ Start"}</button>
+    <button class="btn indigo" style="width:${sv?124:150}px;height:60px;border-radius:22px;font-size:17px;padding:0" data-act="pToggle">${p.running?"❚❚ Pause":sv?"▶ Resume":"▶ Start"}</button>
+    ${sv?`<button class="iconbtn" style="width:52px;height:52px;border-radius:18px;color:#2fb38f;font-size:20px;font-weight:800" data-act="pSave" aria-label="Save to focus time">✓</button>`:""}
     <button class="iconbtn" style="width:52px;height:52px;border-radius:18px" data-act="pSkip" aria-label="Skip">⏭</button></div>
+   ${sv?`<div class="muted" style="margin-top:10px;font-size:12px">✓ saves ${sv} min to your focus time</div>`:""}
   </div>`}
   <div class="g"><div class="row between"><h3 style="margin:0">Focus sounds</h3>${Object.keys(smx).length?`<button class="link" style="color:var(--v1);font-weight:800" data-act="sndOff">Stop all</button>`:`<span class="muted">mix up to 4</span>`}</div>
    <div class="sndgrid">${SNDS.map(([k,e,n])=>`<button class="sndt ${k in smx?"on":""} ${MIXN[k]&&MIXN[k].loading?"ld":""}" data-act="sndT" data-v="${k}"><i>${e}</i><span>${n}</span></button>`).join("")}</div>
@@ -2489,6 +2492,11 @@ function vFocus(){
    <div class="muted" style="margin-top:10px">Auto-start next: ${c.auto?"on":"off"}</div></div>
   ${focusOn(today()).length?`<div class="g"><h3>Today's sessions</h3>${focusOn(today()).sort((a,b)=>b.start-a.start).map(f=>{const tk=f.taskId&&get("task_"+f.taskId);return `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span>🍅 ${fmtT(f.start)} – ${fmtT(f.end)}${tk?` · <span dir="auto">${esc(tk.title)}</span>`:""}</span><b>${f.min}m</b></div>`}).join("")}</div>`:""}`;
 }
+/* stopped part-way: the minutes really done so far (0 = nothing to save: running, on a break, or under a minute) */
+function pDone(p){p=p||pomo();const g=p.phase==="focus"&&!p.running?pTot(p)-p.left:0;return g>=60?Math.round(g/60):0}
+function pSaveRun(){const p=pomo(),min=pDone(p);if(!min)return;const end=Date.now(),gone=(pTot(p)-p.left)*1000;
+  put({kind:"focus",id:uid(),start:end-gone,end,min,date:today(),taskId:p.taskId||""},true);
+  setPomo({running:false,endAt:null,tot:null,left:phaseLen("focus",pcfg())});confetti();toast(`🍅 ${min} minute${min===1?"":"s"} added to your focus time`)}
 function pStart(){const p=pomo();if(p.running)return;setPomo({running:true,endAt:Date.now()+p.left*1000,tot:pTot(p)});sfx("chime");ambient(p.phase==="focus"?pcfg().snd:"off")}
 function pPause(){const p=pomo();if(!p.running)return;setPomo({running:false,left:pLeft(p),endAt:null});ambient("off");sfx("soft")}
 function pNext(completed){PICK=null;
@@ -2538,11 +2546,12 @@ document.addEventListener("click",e=>{if(!PICK||(e.target.closest&&e.target.clos
 /* Focus card at the top of Home: start / pause without opening Focus; tap the clock to change the time */
 function homeFocus(){const p=pomo(),x=sw(),isSw=!p.running&&(x.running||(meta().fmode||"pomo")==="sw");const R=33,C=2*Math.PI*R;
   const t=p.taskId&&get("task_"+p.taskId),mins=focusMin(today()),el=swEl(x),left=pLeft(p);
-  const name=isSw?"⏱️ Stopwatch":p.phase==="focus"?"🍅 Focus":"🌿 "+PH[p.phase][0],run=isSw?x.running:p.running,part=isSw?el>0:!pFresh(p);
+  const name=isSw?"⏱️ Stopwatch":p.phase==="focus"?"🍅 Focus":"🌿 "+PH[p.phase][0],run=isSw?x.running:p.running,part=isSw?el>0:!pFresh(p),sv=isSw?(!x.running&&el>=60000?Math.round(el/6e4):0):pDone(p);
   const ring=isSw?(el%60000)/60000:1-left/pTot(p),col=isSw?"#ff5c9a":p.phase==="focus"?"#7a5cff":"#2fb38f";
   return `<div class="g hfoc"><button class="hfr" data-act="${isSw?"go":"pPick"}" data-v="focus" aria-label="${isSw?"Open Focus":"Change the time"}"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="${R}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="7"/><circle id="${isSw?"hswring":"hpring"}" cx="39" cy="39" r="${R}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-ring)}" data-c="${C}"/></svg><b id="${isSw?"swmini":"pmini"}">${isSw?swFmt(el):mmss(left)}</b></button>
-   <button class="hft" data-act="go" data-v="focus"><b>${name}</b><span${t?' dir="auto"':""}>${t?`🎯 ${esc(t.title)}`:mins?`${mins} min today`:run?"Running":"Ready"}</span></button>
-   <button class="btn indigo hfgo" data-act="${isSw?"swToggle":"pToggle"}">${run?"❚❚ Pause":part?"▶ Resume":"▶ Start"}</button></div>`}
+   <button class="hft" data-act="go" data-v="focus"><b>${name}</b><span${t&&!sv?' dir="auto"':""}>${sv?`${sv} min done`:t?`🎯 ${esc(t.title)}`:mins?`${mins} min today`:run?"Running":"Ready"}</span></button>
+   ${sv?`<button class="iconbtn hfsv" data-act="${isSw?"swSave":"pSave"}" aria-label="Save ${sv} min to focus time">✓</button>`:""}
+   <button class="btn indigo hfgo ${sv?"ic":""}" data-act="${isSw?"swToggle":"pToggle"}" ${sv?'aria-label="Resume"':""}>${run?"❚❚ Pause":sv?"▶":part?"▶ Resume":"▶ Start"}</button></div>`}
 function pCfgSheet(){
   const c=pcfg();let auto=c.auto;
   sheet(`<h3 style="font-size:20px">Timer settings</h3>
@@ -3247,7 +3256,7 @@ function vWidget(){const c=pcfg(),p=pomo(),left=pLeft(p),tot=pTot(p,c),pct=Math.
    <div class="g wpomo ${p.phase}"><div class="row between"><b class="wph">${p.phase==="focus"?"🍅":"☕"} ${PH[p.phase][0]}${p.running?"":" · paused"}</b><span class="muted" style="font-size:12px">${focusMin(today())} min today</span></div>
     <div class="wtime" id="ptime">${mmss(left)}</div><div class="wbar"><i id="wbari" data-tot="${tot}" style="width:${pct}%"></i></div>
     <button class="wtask" data-act="pTask">${t?`🎯 <span dir="auto">${esc(t.title)}</span>`:"＋ Choose a task to focus on"}</button>
-    <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="iconbtn" data-act="pReset" aria-label="Reset">↺</button><button class="btn indigo" style="flex:1;height:44px" data-act="pToggle">${p.running?"❚❚ Pause":"▶ Start"}</button><button class="iconbtn" data-act="pSkip" aria-label="Skip">⏭</button></div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="iconbtn" data-act="pReset" aria-label="Reset">↺</button><button class="btn indigo" style="flex:1;height:44px" data-act="pToggle">${p.running?"❚❚ Pause":"▶ Start"}</button>${pDone(p)?`<button class="iconbtn" style="color:#2fb38f;font-weight:800" data-act="pSave" aria-label="Save to focus time">✓</button>`:""}<button class="iconbtn" data-act="pSkip" aria-label="Skip">⏭</button></div>
     ${seg([["focus","Focus"],["short","Short"],["long","Long"]],p.phase,"pPhase")}</div>
    <div class="g"><div class="row between"><h3 style="margin:0">Today · ${fmt(today(),{weekday:"short",day:"numeric",month:"short"})}</h3><span class="count">${done}/${tt.length}</span></div>
     ${od?`<div class="muted" style="font-size:12px;margin-top:4px">⚠️ ${od} overdue — open Lines to sort them</div>`:""}
@@ -3621,6 +3630,7 @@ ACTX.swToggle=()=>{sw().running?swPause():swStart()};
 ACTX.swLap=()=>{const x=sw();if(!x.running)return;swSet({laps:(x.laps||[]).concat(swEl(x))});sfx("soft")};
 ACTX.swReset=()=>{const x=sw();if(x.running)return;setMetaQ({sw:{running:false,startAt:0,acc:0,laps:[],began:0}})};
 ACTX.swSave=()=>swSaveRun();
+ACTX.pSave=()=>pSaveRun();
 function settingsSheet(){
   const m=meta();const canN="Notification" in window;let scene=m.scene||"auto";
   sheet(`<h3 style="font-size:20px">Settings</h3>
