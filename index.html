@@ -1099,6 +1099,31 @@ body.lapp.desk .dday{padding-right:84px}
 .bgaddh{display:flex;gap:10px;align-items:center}.bgaddh>span{font-size:24px}.bgaddh b{font-weight:800;display:block}.bgaddh small{display:block;font-size:12.5px;opacity:.92}
 .bgadd .hdalt{color:#fff}
 
+/* focus clock: tap the circle and pick the minutes on a wheel inside it, like the phone's alarm */
+.pclock{display:block;padding:0;border-radius:50%;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .4s var(--spring)}
+button.pclock:active{transform:scale(.97)}
+.pwbox{position:relative;width:132px;height:132px}
+.pwbox::before{content:"";position:absolute;left:0;right:0;top:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--v1) 14%,transparent)}
+.pwheel{position:relative;height:132px;overflow-y:scroll;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline:none;touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+.pwheel::-webkit-scrollbar{display:none}.pwheel.grab{scroll-snap-type:none;cursor:grabbing}
+.pwheel button{display:block;width:100%;height:44px;padding:0 48px 0 0;text-align:right;line-height:44px;font-size:24px;font-weight:700;color:var(--muted);scroll-snap-align:center;font-variant-numeric:tabular-nums;transition:font-size .15s,color .15s}
+.pwheel button.on{font-size:34px;font-weight:800;color:var(--ink);letter-spacing:-1px}
+.pwheel::before,.pwheel::after{content:"";display:block;height:44px}
+.pwbox small{position:absolute;right:20px;top:44px;line-height:46px;font-size:12px;font-weight:800;color:var(--v1);pointer-events:none}
+.phint{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 18px;margin:-4px auto 6px;font-size:12.5px;font-weight:700;color:var(--muted);border-radius:999px}
+.phint.ok{background:var(--grad);color:#fff;font-size:14px;font-weight:800}
+/* focus card on Home */
+.hfoc{display:flex;align-items:center;gap:12px}
+.hfr{position:relative;width:78px;height:78px;flex:none;border-radius:50%;padding:0;transition:transform .4s var(--spring)}
+.hfr:active{transform:scale(.94)}
+.hfr svg{width:78px;height:78px;transform:rotate(-90deg);display:block}
+.hfr b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hft{flex:1;min-width:0;text-align:left;padding:0;color:var(--ink)}
+.hft b{display:block;font-size:16px;font-weight:800}
+.hft span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfgo{flex:none;height:50px;min-width:104px;padding:0 14px}
+
 /* stopwatch */
 .swtime{font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .swtime small{font-size:.45em;opacity:.6;margin-left:1px}
@@ -1697,7 +1722,7 @@ function toggleTheme(ev){
     t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:650,easing:"cubic-bezier(.22,1,.36,1)",pseudoElement:"::view-transition-new(root)"})).catch(()=>{});
   }else run();
 }
-function render(){if(S.tab==="widget")window._dsk=1;if(!window._dsk&&typeof deskSetup==="function"){window._dsk=1;deskSetup()}applyTheme();syncBg();
+function render(){if(PICK&&S.tab!=="focus")PICK=null;if(S.tab==="widget")window._dsk=1;if(!window._dsk&&typeof deskSetup==="function"){window._dsk=1;deskSetup()}applyTheme();syncBg();
   const nav=$("#nav");
   if(!nav.children.length){const tb=n=>`<button class="tab" data-act="tab" data-v="${n[0]}">${ico(n[0])}${n[1]}<span class="dot"></span></button>`,k=NAV.indexOf(null);
     nav.innerHTML=`<div class="ng">${NAV.slice(0,k).map(tb).join("")}</div><button class="plus" data-act="quick" aria-label="Add">${ico("plus",2.4)}</button><div class="ng">${NAV.slice(k+1).map(tb).join("")}</div>`}
@@ -1712,7 +1737,7 @@ function render(){if(S.tab==="widget")window._dsk=1;if(!window._dsk&&typeof desk
   if(keep){const el=document.getElementById(keep);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
   if(changed){v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");lastTab=S.tab;scrollTo({top:0,behavior:"instant"});countUps(v)}
   else{const c2=v.querySelector(".carousel");if(c2)c2.scrollLeft=cx}
-  v.querySelectorAll(".seg").forEach(movePill);bindCarousel();wpinRender();pipRender();themeIcons();if(typeof deskRender==="function")deskRender();
+  v.querySelectorAll(".seg").forEach(movePill);bindCarousel();if(PICK)bindPick();wpinRender();pipRender();themeIcons();if(typeof deskRender==="function")deskRender();
 }
 function movePill(seg){const b=seg.querySelector("button.on"),p=seg.querySelector(".pill");if(!b||!p)return;p.style.left=b.offsetLeft+"px";p.style.width=b.offsetWidth+"px"}
 addEventListener("resize",()=>document.querySelectorAll(".seg").forEach(movePill));
@@ -1803,10 +1828,10 @@ function vHome(){
     <div class="pills"><span>🔥 ${st}</span><span>✨ ${hls.length}</span><button class="iconbtn themebtn" style="width:36px;height:36px;border-radius:12px" data-act="theme" aria-label="Light or dark"></button><button class="iconbtn" style="width:36px;height:36px;border-radius:12px" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button></div></div>
     <div class="greet"><h1>${hi}, Nourhan</h1><p>${st?`Day ${st} — keep the streak alive ✨`:"Make today productive and creative ✨"}</p></div></div></div>
   <div class="lift">
+  ${homeFocus()}
   <div class="g"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">To-do · today</h3><span class="addround" data-act="newTask" data-v="${today()}">+</span></div>
    ${tt.length?tt.map(taskRow).join(""):`<div class="muted">Nothing yet — add your first task 👇</div>`}${qa("qa-home",today())}</div>
   ${overdue.length?`<div class="g" style="border-color:#ffd4e4"><h3 style="color:#e0457b">Overdue · ${overdue.length}</h3>${overdue.slice(0,5).map(taskRow).join("")}</div>`:""}
-  ${pomoMini()}
   <div class="g"><div class="row between"><h3 style="margin:0">Today's focus</h3><span class="count">${tt.length?`${tt.length-left.length}/${tt.length}`:"0"}</span></div>
    <div class="mini">${minis.map(m=>`<div class="${m.c}"><span${dir(m.t)}>${esc(m.t)}</span><small>${esc(m.s)}</small></div>`).join("")}</div>
    <button class="btn indigo block" data-act="goReview">${done?"Review again":"Start daily review"}</button></div>
@@ -2424,25 +2449,29 @@ function pLeft(p){return p.running&&p.endAt?Math.max(0,(p.endAt-Date.now())/1000
 const mmss=s=>{s=Math.ceil(s);return pad(Math.floor(s/60))+":"+pad(s%60)};
 const focusOn=k=>all("focus").filter(f=>f.date===k);
 const focusMin=k=>focusOn(k).reduce((a,f)=>a+(f.min||0),0);
+/* p.tot = the real length (seconds) of the current session: set when it starts or when its time is changed mid-way; empty = the usual length from settings */
+const pTot=(p,c)=>p.tot||phaseLen(p.phase,c||pcfg());
+const pFresh=p=>!p.running&&p.left>=pTot(p)-.5;
 function setPomo(patch,quiet){setMetaQ({pomo:Object.assign(pomo(),patch)},quiet)}
 function setMetaQ(patch,quiet){put(Object.assign({},meta(),patch),quiet)}
 function pmix(){const c=pcfg();if(c.mix)return c.mix;return c.snd&&c.snd!=="off"&&c.snd!=="mix"?{[c.snd]:.7}:{}}
 function setMix(mix,quiet){setMetaQ({pomoCfg:Object.assign(pcfg(),{mix,snd:Object.keys(mix).length?"mix":"off"})},quiet)}
 
 function vFocus(){
-  const smx=pmix();sndWarm(smx);const c=pcfg(),p=pomo(),left=pLeft(p),tot=phaseLen(p.phase,c),pct=1-left/tot;const R=112,C=2*Math.PI*R;
+  const smx=pmix();sndWarm(smx);const c=pcfg(),p=pomo(),left=pLeft(p),tot=pTot(p,c),pct=1-left/tot;const R=112,C=2*Math.PI*R;
   const t=p.taskId&&get("task_"+p.taskId);const days=[...Array(7)].map((_,i)=>dkey(addDays(new Date(),i-6)));const fm=days.map(focusMin);const mx=Math.max(25,...fm);
   const todayMin=focusMin(today()),todaySes=focusOn(today()).length;
   return `<div class="row between" style="align-items:flex-end"><div><div class="eyebrow">Deep work</div><h1>Focus</h1><p class="sub">${PH[p.phase][1]}</p></div><button class="chip on" data-act="go" data-v="widgets">📌 Pin</button></div>
   ${seg([["pomo","🍅 Pomodoro"],["sw","⏱️ Stopwatch"]],meta().fmode||"pomo","fMode")}
   ${(meta().fmode||"pomo")==="sw"?swCard(t):`${seg([["focus","🍅 Focus"],["short","Short break"],["long","Long break"]],p.phase,"pPhase")}
   <div class="g" style="text-align:center;padding:22px 16px">
-   <div class="fring" style="width:260px;height:260px"><svg width="260" height="260" viewBox="0 0 260 260"><defs><linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.phase==="focus"?"#3f48d8":"#2fb38f"}"/><stop offset=".6" stop-color="${p.phase==="focus"?"#7a5cff":"#5fd3b5"}"/><stop offset="1" stop-color="${p.phase==="focus"?"#e98bd8":"#a8e6cf"}"/></linearGradient></defs>
+   <${PICK?"div":"button"} class="fring pclock" id="pclock" ${PICK?"":`data-act="pPick" aria-label="Change the time"`} style="width:260px;height:260px"><svg width="260" height="260" viewBox="0 0 260 260"><defs><linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.phase==="focus"?"#3f48d8":"#2fb38f"}"/><stop offset=".6" stop-color="${p.phase==="focus"?"#7a5cff":"#5fd3b5"}"/><stop offset="1" stop-color="${p.phase==="focus"?"#e98bd8":"#a8e6cf"}"/></linearGradient></defs>
     <circle cx="130" cy="130" r="${R}" fill="none" stroke="rgba(79,86,232,.08)" stroke-width="14"/>
     ${[...Array(60)].map((_,i)=>{const a=i/60*Math.PI*2;return `<line x1="${130+(R-22)*Math.cos(a)}" y1="${130+(R-22)*Math.sin(a)}" x2="${130+(R-(i%5?26:30))*Math.cos(a)}" y2="${130+(R-(i%5?26:30))*Math.sin(a)}" stroke="rgba(79,86,232,${i%5?.12:.25})" stroke-width="${i%5?1:2}"/>`}).join("")}
     <circle id="pring" class="fg" cx="130" cy="130" r="${R}" fill="none" stroke="url(#pg1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" data-c="${C}" data-tot="${tot}"/></svg>
-    <div class="c"><span>${PH[p.phase][0]}${p.running?"":" · paused"}</span><b id="ptime" style="font-size:52px">${mmss(left)}</b>
-     <span class="pdots">${[...Array(c.r)].map((_,i)=>`<i class="${i<(p.round%c.r)||(p.round>0&&p.round%c.r===0&&p.phase==="long")?"on":""}"></i>`).join("")}</span></div></div>
+    <div class="c">${PICK?pickHTML(p):`<span>${PH[p.phase][0]}${p.running?"":" · paused"}</span><b id="ptime" style="font-size:52px">${mmss(left)}</b>
+     <span class="pdots">${[...Array(c.r)].map((_,i)=>`<i class="${i<(p.round%c.r)||(p.round>0&&p.round%c.r===0&&p.phase==="long")?"on":""}"></i>`).join("")}</span>`}</div></${PICK?"div":"button"}>
+   <div>${PICK?`<button class="phint ok" data-act="pPickOk">✓ Done</button>`:`<button class="phint" data-act="pPick">Tap the circle to change the time</button>`}</div>
    <button class="taskpick" data-act="pTask">${t?`🎯 <span dir="auto">${esc(t.title)}</span>`:"＋ Choose a task to focus on"}</button>
    <div class="row" style="margin-top:16px;justify-content:center;gap:14px">
     <button class="iconbtn" style="width:52px;height:52px;border-radius:18px" data-act="pReset" aria-label="Reset">↺</button>
@@ -2460,17 +2489,17 @@ function vFocus(){
    <div class="muted" style="margin-top:10px">Auto-start next: ${c.auto?"on":"off"}</div></div>
   ${focusOn(today()).length?`<div class="g"><h3>Today's sessions</h3>${focusOn(today()).sort((a,b)=>b.start-a.start).map(f=>{const tk=f.taskId&&get("task_"+f.taskId);return `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span>🍅 ${fmtT(f.start)} – ${fmtT(f.end)}${tk?` · <span dir="auto">${esc(tk.title)}</span>`:""}</span><b>${f.min}m</b></div>`}).join("")}</div>`:""}`;
 }
-function pStart(){const p=pomo();if(p.running)return;setPomo({running:true,endAt:Date.now()+p.left*1000});sfx("chime");ambient(p.phase==="focus"?pcfg().snd:"off")}
+function pStart(){const p=pomo();if(p.running)return;setPomo({running:true,endAt:Date.now()+p.left*1000,tot:pTot(p)});sfx("chime");ambient(p.phase==="focus"?pcfg().snd:"off")}
 function pPause(){const p=pomo();if(!p.running)return;setPomo({running:false,left:pLeft(p),endAt:null});ambient("off");sfx("soft")}
-function pNext(completed){
+function pNext(completed){PICK=null;
   const c=pcfg(),p=pomo();let round=p.round,next;
   if(p.phase==="focus"){
-    if(completed){const end=Date.now();const min=c.f;put({kind:"focus",id:uid(),start:end-min*6e4,end,min,date:today(),taskId:p.taskId||""},true);round++;
+    if(completed){const end=Date.now();const min=Math.max(1,Math.round(pTot(p,c)/60));put({kind:"focus",id:uid(),start:end-min*6e4,end,min,date:today(),taskId:p.taskId||""},true);round++;
       confetti();toast(`🍅 ${min} minutes of focus — well done!`);try{if("Notification" in window&&Notification.permission==="granted")new Notification("Lines",{body:"Focus session done — time for a break 🌿"})}catch(e){}}
     next=round>0&&round%c.r===0?"long":"short";
   }else{next="focus";if(completed){sfx("chime");toast("Break's over — ready to focus? 🍅");try{if("Notification" in window&&Notification.permission==="granted")new Notification("Lines",{body:"Break's over — ready to focus? 🍅"})}catch(e){}}}
   const auto=completed&&c.auto;const len=phaseLen(next,c);
-  setPomo({phase:next,round,running:auto,left:len,endAt:auto?Date.now()+len*1000:null});
+  setPomo({phase:next,round,running:auto,left:len,tot:auto?len:null,endAt:auto?Date.now()+len*1000:null});
   ambient(auto&&next==="focus"?c.snd:"off");
 }
 // ticker: updates the ring, the title and finishes phases even when you're on another page
@@ -2478,13 +2507,42 @@ let lastTitle="";
 setInterval(()=>{const p=meta().pomo;if(!p||!p.running){if(lastTitle){document.title="Lines — Make them Real";lastTitle=""}return}
   const left=pLeft(Object.assign(pomo(),p));const t=mmss(left);
   const el=$("#ptime");if(el){el.textContent=t;const r=$("#pring");if(r)r.style.strokeDashoffset=(+r.dataset.c)*(left/(+r.dataset.tot))}
-  const hm=$("#pmini");if(hm)hm.textContent=t;const wp=$("#wptime");if(wp)wp.textContent=t;if(PIP){const pt=PIP.document.getElementById("ptime");if(pt)pt.textContent=t;const pb=PIP.document.getElementById("wbari");if(pb)pb.style.width=Math.round((1-left/(+pb.dataset.tot||1))*100)+"%"}const wb=$("#wbari");if(wb)wb.style.width=Math.round((1-left/(+wb.dataset.tot||1))*100)+"%";
+  const hm=$("#pmini");if(hm){hm.textContent=t;const hr=$("#hpring");if(hr)hr.style.strokeDashoffset=(+hr.dataset.c)*(left/pTot(pomo()))}const wp=$("#wptime");if(wp)wp.textContent=t;if(PIP){const pt=PIP.document.getElementById("ptime");if(pt)pt.textContent=t;const pb=PIP.document.getElementById("wbari");if(pb)pb.style.width=Math.round((1-left/(+pb.dataset.tot||1))*100)+"%"}const wb=$("#wbari");if(wb)wb.style.width=Math.round((1-left/(+wb.dataset.tot||1))*100)+"%";
   const nt=`${t} · ${PH[p.phase][0]}`;if(nt!==lastTitle){document.title=nt;lastTitle=nt}
   if(left<=0){pNext(true)}
 },500);
-function pomoMini(){const p=meta().pomo;if(!p||!p.running){const x=meta().sw;if(!x||!x.running)return "";
-  return `<div class="g row between" data-act="go" data-v="focus" style="cursor:pointer;background:linear-gradient(135deg,rgba(255,110,120,.92),rgba(138,107,255,.9));color:#fff;border-color:transparent"><div><div style="font-size:12px;font-weight:700;opacity:.85">⏱️ STOPWATCH</div><b id="swmini" style="font-size:26px;font-variant-numeric:tabular-nums">${swFmt(swEl())}</b></div><span style="font-size:13px;font-weight:700;opacity:.9">Open ›</span></div>`}
-  return `<div class="g row between" data-act="go" data-v="focus" style="cursor:pointer;background:linear-gradient(135deg,rgba(63,72,216,.92),rgba(138,107,255,.9));color:#fff;border-color:transparent"><div><div style="font-size:12px;font-weight:700;opacity:.85">${p.phase==="focus"?"🍅 FOCUSING":"🌿 ON A BREAK"}</div><b id="pmini" style="font-size:26px;letter-spacing:-1px;font-variant-numeric:tabular-nums">${mmss(pLeft(Object.assign(pomo(),p)))}</b></div><span class="go" style="position:static;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center">${ico("arrow",2.2)}</span></div>`}
+/* ---- change the time from the circle: tap it, spin the minutes, done. Works for focus and both breaks.
+   Before a session starts it sets the usual length; once started it changes only the time left in this session. ---- */
+const PMAX={focus:180,short:60,long:90},PWH=44;
+let PICK=null; /* {val} while the wheel is open */
+function pickSave(min){const p=pomo(),c=pcfg();min=Math.max(1,Math.min(PMAX[p.phase],min));
+  if(pFresh(p)){setMetaQ({pomoCfg:Object.assign(c,{[{focus:"f",short:"s",long:"l"}[p.phase]]:min}),pomo:Object.assign(p,{left:min*60,tot:null})},true);return}
+  const gone=Math.max(0,pTot(p,c)-pLeft(p));setPomo({left:min*60,tot:gone+min*60,endAt:p.running?Date.now()+min*6e4:null},true)}
+function pickHTML(p){return `<div class="pwbox"><div class="pwheel" id="pwheel" tabindex="0" role="listbox" aria-label="${PH[p.phase][0]} minutes">${[...Array(PMAX[p.phase])].map((_,i)=>`<button type="button" tabindex="-1" role="option" data-n="${i+1}" class="${i+1===PICK.val?"on":""}">${i+1}</button>`).join("")}</div><small>min</small></div>`}
+function pickRead(){const w=$("#pwheel");if(!PICK||!w)return;const n=Math.max(1,Math.min(w.children.length,Math.round(w.scrollTop/PWH)+1));
+  if(n!==PICK.at){const o=w.children[PICK.at-1];if(o)o.classList.remove("on");w.children[n-1].classList.add("on");PICK.at=n;sfx("tick")}return n}
+function pickFlush(){const n=pickRead();if(n&&n!==PICK.val){PICK.val=n;pickSave(n)}}
+function pickOpen(){const p=pomo();PICK={val:Math.max(1,Math.min(PMAX[p.phase],Math.ceil(pLeft(p)/60)))};PICK.at=PICK.val;sfx("tap");render();const w=$("#pwheel");if(w)w.focus({preventScroll:true})}
+function pickClose(){if(!PICK)return;if(PICK.goal&&PICK.goal!==PICK.val)pickSave(PICK.goal);else if(!PICK.goal)pickFlush();PICK=null}
+function bindPick(){const w=$("#pwheel");if(!w)return;PICK.at=PICK.val;w.scrollTop=(PICK.val-1)*PWH;let tm=0,g=null;
+  w.addEventListener("scroll",()=>{pickRead();clearTimeout(tm);tm=setTimeout(()=>{if($("#pwheel")===w&&!g){PICK.goal=0;pickFlush()}},140)},{passive:true});
+  const to=n=>{PICK.goal=n;w.scrollTo({top:(n-1)*PWH,behavior:"smooth"})};
+  w.addEventListener("click",e=>{e.stopPropagation();if(w._drag){w._drag=false;return}const b=e.target.closest("[data-n]");if(!b)return;if(+b.dataset.n===PICK.at){pickClose();render()}else to(+b.dataset.n)});
+  w.addEventListener("keydown",e=>{const s={ArrowUp:-1,ArrowDown:1,PageUp:-5,PageDown:5}[e.key];if(s){e.preventDefault();w.scrollTop=(PICK.at-1+s)*PWH}else if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();pickClose();render()}});
+  /* a mouse can also hold and drag the wheel; fingers and trackpads just scroll it */
+  w.addEventListener("pointerdown",e=>{w._drag=false;PICK.goal=0;if(e.pointerType!=="mouse"||e.button)return;g={y:e.clientY,t:w.scrollTop}});
+  w.addEventListener("pointermove",e=>{if(!g)return;const dy=e.clientY-g.y;if(!w._drag){if(Math.abs(dy)<4)return;w._drag=true;w.classList.add("grab");try{w.setPointerCapture(e.pointerId)}catch(_){}}w.scrollTop=g.t-dy});
+  const up=()=>{if(!g)return;g=null;if(w._drag){const n=pickRead();w.scrollTop=(n-1)*PWH;w.classList.remove("grab");pickFlush();setTimeout(()=>{w._drag=false},60)}};w.addEventListener("pointerup",up);w.addEventListener("pointercancel",up)}
+/* any tap outside the wheel keeps the chosen time and closes it, then does its own job (Start starts with that time) */
+document.addEventListener("click",e=>{if(!PICK||(e.target.closest&&e.target.closest("#pwheel")))return;pickClose();render()},true);
+/* Focus card at the top of Home: start / pause without opening Focus; tap the clock to change the time */
+function homeFocus(){const p=pomo(),x=sw(),isSw=!p.running&&(x.running||(meta().fmode||"pomo")==="sw");const R=33,C=2*Math.PI*R;
+  const t=p.taskId&&get("task_"+p.taskId),mins=focusMin(today()),el=swEl(x),left=pLeft(p);
+  const name=isSw?"⏱️ Stopwatch":p.phase==="focus"?"🍅 Focus":"🌿 "+PH[p.phase][0],run=isSw?x.running:p.running,part=isSw?el>0:!pFresh(p);
+  const ring=isSw?(el%60000)/60000:1-left/pTot(p),col=isSw?"#ff5c9a":p.phase==="focus"?"#7a5cff":"#2fb38f";
+  return `<div class="g hfoc"><button class="hfr" data-act="${isSw?"go":"pPick"}" data-v="focus" aria-label="${isSw?"Open Focus":"Change the time"}"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="${R}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="7"/><circle id="${isSw?"hswring":"hpring"}" cx="39" cy="39" r="${R}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-ring)}" data-c="${C}"/></svg><b id="${isSw?"swmini":"pmini"}">${isSw?swFmt(el):mmss(left)}</b></button>
+   <button class="hft" data-act="go" data-v="focus"><b>${name}</b><span${t?' dir="auto"':""}>${t?`🎯 ${esc(t.title)}`:mins?`${mins} min today`:run?"Running":"Ready"}</span></button>
+   <button class="btn indigo hfgo" data-act="${isSw?"swToggle":"pToggle"}">${run?"❚❚ Pause":part?"▶ Resume":"▶ Start"}</button></div>`}
 function pCfgSheet(){
   const c=pcfg();let auto=c.auto;
   sheet(`<h3 style="font-size:20px">Timer settings</h3>
@@ -2497,7 +2555,7 @@ function pCfgSheet(){
     el.querySelector("#pc-a").onclick=e=>{const b=e.target.closest("button");if(!b)return;auto=b.dataset.v==="1";el.querySelectorAll("#pc-a button").forEach(x=>x.classList.toggle("on",x===b))};
     el.querySelector("#pc-s2").onclick=()=>{const n=(id,lo,hi,d)=>{const v=Math.round(+el.querySelector(id).value);return v>=lo&&v<=hi?v:d};
       const nc=Object.assign(c,{f:n("#pc-f",1,180,25),s:n("#pc-s",1,60,5),l:n("#pc-l",1,90,15),r:n("#pc-r",1,12,4),auto});
-      const p=pomo();setMetaQ({pomoCfg:nc,pomo:p.running?p:Object.assign(p,{left:phaseLen(p.phase,nc)})});closeSheet();toast("Saved ⏱")};
+      const p=pomo();setMetaQ({pomoCfg:nc,pomo:p.running?Object.assign(p,{tot:pTot(p)}):Object.assign(p,{left:phaseLen(p.phase,nc),tot:null})});closeSheet();toast("Saved ⏱")};
   });
 }
 function pTaskSheet(){
@@ -2545,7 +2603,7 @@ let swLastT="";
 setInterval(()=>{const x=meta().sw;if(!x||!x.running){if(swLastT&&!(meta().pomo&&meta().pomo.running)){document.title="Lines — Make them Real"}swLastT="";return}
   const el=swEl(Object.assign(sw(),x));const b=$("#swtime");if(b)b.innerHTML=swFmt(el,true);
   const r=$("#swring");if(r)r.style.strokeDashoffset=(+r.dataset.c)*(1-(el%60000)/60000);
-  const mi=$("#swmini");if(mi)mi.textContent=swFmt(el);
+  const mi=$("#swmini");if(mi){mi.textContent=swFmt(el);const hr=$("#hswring");if(hr)hr.style.strokeDashoffset=(+hr.dataset.c)*(1-(el%60000)/60000)}
   const nt=`${swFmt(el)} · Stopwatch`;if(!(meta().pomo&&meta().pomo.running)&&nt!==swLastT){document.title=nt;swLastT=nt}},100);
 function taskSheet(t){
   const isNew=!t.id;t=Object.assign({title:"",date:S.selDay||today(),end:"",time:"",prio:0,goalId:"",color:""},t);let prio=t.prio||0,color=t.color||"";
@@ -3183,7 +3241,7 @@ function medSchedTab(){const t=today();const dn=LPLAN.filter(r=>lpS(r[0]).l).len
   <div class="g lpw">${rows}</div>`}
 Object.assign(ACTX,{lpTog:el=>{const d=el.dataset.d,f=el.dataset.f,st=lpS(d);const v=!st[f];const t=get("task_lp"+f+"_"+d);if(t)put(Object.assign({},t,{done:v,doneAt:v?Date.now():null}));if(v){sfx("success");addXP("med",f==="l"?20:10,f==="l"?"Lectures: "+d:"Revision: "+d)}}});
 /* ---------------- Windows widget: compact focus timer + today's to-do (open index.html#widget) ---------------- */
-function vWidget(){const c=pcfg(),p=pomo(),left=pLeft(p),tot=phaseLen(p.phase,c),pct=Math.round((1-left/tot)*100);const t=p.taskId&&get("task_"+p.taskId);
+function vWidget(){const c=pcfg(),p=pomo(),left=pLeft(p),tot=pTot(p,c),pct=Math.round((1-left/tot)*100);const t=p.taskId&&get("task_"+p.taskId);
   const tt=tasksFor(today()),done=tt.filter(x=>x.done).length;const od=all("task").filter(x=>!x.done&&x.date&&(x.end||x.date)<today()).length;
   return `<div class="wdgx">
    <div class="g wpomo ${p.phase}"><div class="row between"><b class="wph">${p.phase==="focus"?"🍅":"☕"} ${PH[p.phase][0]}${p.running?"":" · paused"}</b><span class="muted" style="font-size:12px">${focusMin(today())} min today</span></div>
@@ -3557,6 +3615,7 @@ if(window.LINES_APP===2){document.body.classList.add("lapp");document.body.inser
   document.querySelector(".wctl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;try{b.dataset.w==="min"?window.linesMin():window.linesClose()}catch(err){}})}
 
 /* Focus: Pomodoro / Stopwatch */
+Object.assign(ACTX,{pPick:el=>{if(S.tab!=="focus")ACT.go(el);if((meta().fmode||"pomo")!=="pomo")setMetaQ({fmode:"pomo"},true);pickOpen()},pPickOk:()=>{}});
 ACTX.fMode=el=>{setMetaQ({fmode:el.dataset.v})};
 ACTX.swToggle=()=>{sw().running?swPause():swStart()};
 ACTX.swLap=()=>{const x=sw();if(!x.running)return;swSet({laps:(x.laps||[]).concat(swEl(x))});sfx("soft")};
@@ -3691,9 +3750,9 @@ const ACT={
  calc:()=>calcSheet(),
  foodAdd:()=>{closeSheet(true);foodSheet()},
  foodLib:()=>{closeSheet(true);foodLibSheet()},
- pPhase:el=>{const p=pomo();if(p.running)return toast("Pause the timer first");setPomo({phase:el.dataset.v,left:phaseLen(el.dataset.v,pcfg())})},
+ pPhase:el=>{const p=pomo();if(p.running)return toast("Pause the timer first");setPomo({phase:el.dataset.v,left:phaseLen(el.dataset.v,pcfg()),tot:null})},
  pToggle:()=>{pomo().running?pPause():pStart()},
- pReset:()=>{ambient("off");setPomo({running:false,endAt:null,left:phaseLen(pomo().phase,pcfg())});sfx("soft")},
+ pReset:()=>{ambient("off");setPomo({running:false,endAt:null,tot:null,left:phaseLen(pomo().phase,pcfg())});sfx("soft")},
  pSkip:()=>{pNext(false);sfx("swipe")},
  pSnd:el=>{const k=el.dataset.v;setMetaQ({pomoCfg:Object.assign(pcfg(),{snd:k})});const p=pomo();if(p.running&&p.phase==="focus")ambient(k);else if(k!=="off"){ambient(k);setTimeout(()=>{if(!pomo().running)ambient("off")},2500)}},
  pCfg:()=>pCfgSheet(),
