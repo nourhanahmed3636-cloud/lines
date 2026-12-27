@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf8><button id=b>Run checks</button><pre id=o style="white-space:pre-wrap"></pre><div id=h></div><script>
+localStorage.removeItem("lines-app-w1");const W=ms=>new Promise(r=>setTimeout(r,ms)),L=(ok,n,x)=>o.textContent+=(ok===null?"INFO ":ok?"PASS ":"FAIL ")+n+" ["+x+"]\n";
+const load=(v,w,ht)=>new Promise(r=>{const f=document.createElement("iframe");f.style=`width:${w}px;height:${ht}px;border:0;display:block`;f.onload=async()=>{await W(1600);r(f)};f.src=`preview-wide-${v}.html${location.search}`;h.replaceChildren(f)});
+const ex=(f,c)=>f.contentWindow.eval(c);
+const show=async(f,id)=>{ex(f,`setMetaQ({bgPin:"u:${id}"},true);applyBg("u:${id}")`);await W(2200);const w=f.contentWindow,i=[...f.contentDocument.querySelectorAll("#bgimg img.on")].pop();if(!i)return{none:1};const s=w.getComputedStyle(i);return{cls:f.contentDocument.querySelector("#bgimg").className,l:Math.round(i.offsetLeft),w:i.offsetWidth,h:i.offsetHeight,nat:i.naturalWidth+"x"+i.naturalHeight,fit:s.objectFit,mask:(s.maskImage||s.webkitMaskImage||"").slice(0,24),bw:w.innerWidth,bh:w.innerHeight}};
+b.onclick=async()=>{try{
+let f=await load("new",733,424);const w=f.contentWindow,d=w.document;
+const pic=(W0,H0,c1,c2,nm,ty)=>new Promise(r=>{const c=d.createElement("canvas");c.width=W0;c.height=H0;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,W0,H0);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,W0,H0);x.fillStyle="#fff8";x.fillRect(0,0,W0/12,H0);x.fillRect(W0*11/12,0,W0/12,H0);x.beginPath();x.arc(W0/2,H0/2,H0/5,0,7);x.fill();c.toBlob(q=>r(new w.File([q],nm,{type:ty})),ty)});
+const ls=await pic(3840,2160,"#ff9ec7","#9ec9ff","mac1.png","image/png"),pt=await pic(1200,2100,"#ffd9a0","#b8f0c8","tall.png","image/png");
+const t=new w.DataTransfer();t.items.add(ls);t.items.add(pt);const t0=performance.now();d.body.dispatchEvent(new w.DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:t}));
+for(let i=0;i<100&&ex(f,'all("ubg").length')<2;i++)await W(200);L(ex(f,'all("ubg").length')===2,"one drop adds both",Math.round(performance.now()-t0)+" ms");await W(700);
+const u=ex(f,'all("ubg")'),ld=u.find(x=>x.wide),po=u.find(x=>!x.wide);L(!!ld&&!!po,"one wide, one not",u.map(x=>x.wide));
+const dim=async a=>{const bl=await ex(f,`idbGet(${JSON.stringify(a.assetId)})`),bm=await createImageBitmap(bl);return bm.width+"x"+bm.height+" "+bl.type+" "+Math.round(bl.size/1024)+"KB"};
+const dl=await dim(ld),dp=await dim(po);L(dl.startsWith("2560x1440"),"stored landscape blob",dl);L(dp.startsWith("1170x"),"stored portrait blob",dp);
+const full=r=>r.l===0&&r.w===r.bw&&r.h===r.bh&&r.fit==="cover"&&(r.mask===""||r.mask==="none");
+const res={},ids={L:ld.id,P:po.id};let errs={};
+for(const v of ["new","old"])for(const [ww,hh] of [[733,424],[1280,800]]){f=await load(v,ww,hh);for(const k of ["L","P"]){res[v+ww+k]=await show(f,ids[k]);}
+ if(v==="new"){const pl=ex(f,'JSON.stringify([bgPool(false),bgPool(true).length])');L(JSON.parse(pl)[0].join()==="u:"+ids.L,"light pick at "+ww+" is only the landscape",JSON.parse(pl)[0].length+" light, "+JSON.parse(pl)[1]+" dark")}
+ errs[v+ww]=f.contentWindow.__E.slice().sort().join(" | ")}
+for(const ww of [733,1280]){const n=res["new"+ww+"L"];L(full(n),"landscape fills "+ww,JSON.stringify(n));L(null,"landscape before",JSON.stringify(res["old"+ww+"L"]));
+L(JSON.stringify(res["new"+ww+"P"])===JSON.stringify(res["old"+ww+"P"]),"portrait same as before "+ww,JSON.stringify(res["new"+ww+"P"]));
+L(errs["new"+ww]===errs["old"+ww],"same errors as before "+ww,errs["new"+ww])}
+f=await load("new",400,800);L(ex(f,'bgPool(false).length')>1,"phone shape still mixes all",ex(f,'bgPool(false).length'));
+}catch(e){L(false,"threw",e.stack)}
+o.textContent+="DONE\n";const q=new URLSearchParams(location.search).get("s");if(q){const[a,c]=q.split("x");const f=await load("new",a,c);const id=ex(f,'all("ubg").find(x=>x.wide).id');await show(f,id)}}</script>
