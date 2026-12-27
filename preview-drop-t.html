@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><button id=b>Run checks</button><pre id=o></pre><iframe id=f style="width:1200px;height:800px"></iframe><script>
+f.src="preview-drop.html"+location.search;const W=ms=>new Promise(r=>setTimeout(r,ms)),L=(ok,n,x)=>o.textContent+=(ok?"PASS ":"FAIL ")+n+" ["+x+"]\n";
+b.onclick=async()=>{const w=f.contentWindow,d=w.document,E=c=>w.eval(c),n=()=>E('all("ubg").length');
+const pic=(c1,c2,nm)=>new Promise(r=>{const c=d.createElement("canvas");c.width=1600;c.height=1000;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,1600,1000);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,1600,1000);c.toBlob(q=>r(new w.File([q],nm,{type:"image/jpeg"})),"image/jpeg")});
+const drop=fs=>{const t=new w.DataTransfer();fs.forEach(q=>t.items.add(q));const m=k=>new w.DragEvent(k,{bubbles:true,cancelable:true,dataTransfer:t});const a=m("dragover"),z=m("drop");d.body.dispatchEvent(a);d.body.dispatchEvent(z);return[a.defaultPrevented,z.defaultPrevented]};
+try{L(d.querySelector("#view").innerHTML.length>500,"home renders",d.querySelector("#view").innerHTML.length);L(!w.__E.length,"no errors on load",w.__E.join(" | "));
+let c=n();let r=drop([await pic("#f08","#08f","a.jpg"),await pic("#0a4","#fd0","b.jpg")]);L(r[0]&&r[1],"drag+drop handled",r);for(let i=0;i<40&&n()<c+2;i++)await W(250);await W(800);L(n()===c+2,"two files add two ubg",c+">"+n());
+E("settingsSheet()");await W(500);L(!!d.querySelector("#s-bg"),"settings open","");L(d.body.innerText.includes("drop them on this window")===/mac/.test(location.search),"mac sentence only on mac",location.search);
+c=n();drop([await pic("#222","#a0f","HD_x1.jpg"),await pic("#fff","#fa0","HD_x2.jpg")]);for(let i=0;i<40&&n()<c+2;i++)await W(250);await W(1000);L(n()===c+2,"drop with settings open",c+">"+n());L(d.querySelectorAll("#s-bg").length===1,"settings reopened once",d.querySelectorAll("#s-bg").length);
+const t=new w.DataTransfer();t.setData("text/plain","hi");const te=new w.DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:t});d.body.dispatchEvent(te);L(!te.defaultPrevented,"text drag left alone","");
+L(!w.__E.length,"no errors at end",w.__E.join(" | "));}catch(e){L(false,"threw",e.message)}o.textContent+="DONE"}</script>
