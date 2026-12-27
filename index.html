@@ -1271,11 +1271,13 @@ const LSG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSS=(k,v
 const PBV=2;
 function pbList(){try{const d=JSON.parse(LSG("lines-pbg")||"null");return d&&d.v===PBV?d.l:[]}catch(e){return []}}
 const isWideScr=()=>window.matchMedia("(min-width:1024px), (min-width:820px) and (hover:hover) and (pointer:fine)").matches;
-function bgInfo(id){if(!id)return null;if(id.startsWith("p:")){const l=pbList(),i=l.findIndex(x=>x.id===id.slice(2));if(i<0)return null;const p=l[i];return {n:"Pinterest "+(i+1),m:p.m,ph:p.ph,acc:p.acc,fx:p.fx,src:"local:pbg_"+p.id,pb:1}}if(id.startsWith("u:")){const u=get("ubg_"+id.slice(2));return u?{n:u.n||"My photo",m:u.m,ph:u.ph,acc:u.acc,fx:u.fx||"dust",src:u.assetId}:null}return BGDATA[id]||null}
+function bgInfo(id){if(!id)return null;if(id.startsWith("p:")){const l=pbList(),i=l.findIndex(x=>x.id===id.slice(2));if(i<0)return null;const p=l[i];return {n:"Pinterest "+(i+1),m:p.m,ph:p.ph,acc:p.acc,fx:p.fx,src:"local:pbg_"+p.id,pb:1}}if(id.startsWith("u:")){const u=get("ubg_"+id.slice(2));return u?{n:u.n||"My photo",m:u.m,ph:u.ph,acc:u.acc,fx:u.fx||"dust",src:u.assetId,wd:u.wide?1:0}:null}return BGDATA[id]||null}
 function bgList(){const base=Object.keys(BGDATA).concat(all("ubg").map(u=>"u:"+u.id));return isWideScr()?pbList().map(p=>"p:"+p.id).concat(base):base}
 const bgSrc=(id,thumb)=>{const b=bgInfo(id);if(!b)return "";if(b.src)return blobUrl(b.src);return `bg/${thumb?"t/":""}${id}.jpg`};
 const bgHid=()=>meta().bgHidden||[];
-function bgPool(dark){const h=bgHid();if(isWideScr()){const pb=bgList().filter(k=>k.startsWith("p:")&&!h.includes(k)).filter(k=>{const m=bgInfo(k).m;return dark?m!=="light":m!=="dark"});if(pb.length)return pb}let l=bgList().filter(k=>!h.includes(k));if(!l.length)l=bgList();const f=l.filter(k=>{const m=bgInfo(k).m;return dark?m!=="light":m!=="dark"});return f.length?f:l}
+function bgPool(dark){const h=bgHid();if(isWideScr()){const pb=bgList().filter(k=>k.startsWith("p:")&&!h.includes(k)).filter(k=>{const m=bgInfo(k).m;return dark?m!=="light":m!=="dark"});if(pb.length)return pb}
+  if(innerWidth>innerHeight){/* your own landscape pictures come first on a landscape window */const wd=bgList().filter(k=>k.startsWith("u:")&&!h.includes(k)&&bgInfo(k).wd).filter(k=>{const m=bgInfo(k).m;return dark?m!=="light":m!=="dark"});if(wd.length)return wd}
+  let l=bgList().filter(k=>!h.includes(k));if(!l.length)l=bgList();const f=l.filter(k=>{const m=bgInfo(k).m;return dark?m!=="light":m!=="dark"});return f.length?f:l}
 function pickBg(dark){
   const pin=meta().bgPin;if(pin&&bgInfo(pin))return pin;
   let hist=[];try{hist=JSON.parse(LSG("lines-bg-hist")||"[]")}catch(e){}
@@ -1294,7 +1296,7 @@ function applyBg(id){
   const ph=b.ph||["#e3d6ff","#f6d9ee","#ffe3cf"];const bg=$(".bg");if(bg)bg.style.background=`linear-gradient(180deg,${ph[0]},${ph[1]} 55%,${ph[2]})`;
   const holder=$("#bgimg");if(holder){const img=new Image();img.alt="";img.decoding="async";
     img.onload=()=>{holder.querySelectorAll("img").forEach(o=>{o.classList.remove("on");setTimeout(()=>o.remove(),900)});holder.appendChild(img);holder.style.setProperty("--bgurl",`url("${img.src}")`);requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add("on")));tbTint(img)};
-    const wide=isWideScr()&&(b.pb||!b.src);holder.classList.toggle("wide",!!wide);
+    const wide=b.wd||(isWideScr()&&(b.pb||!b.src));holder.classList.toggle("wide",!!wide);
     if(b.src&&String(b.src).startsWith("local:")&&!LOCALURL[b.src])idbGet(b.src).then(bl=>{if(bl){LOCALURL[b.src]=URL.createObjectURL(bl);img.src=LOCALURL[b.src]}}).catch(()=>{});
     else img.src=b.src?bgSrc(id):(wide?`bg/w/${id}.jpg`:bgSrc(id))}
   applyAccent(b.acc);startFx(b.fx);
@@ -1340,20 +1342,20 @@ function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0;
 function hsl2hex(h,s,l){const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0")};return "#"+f(0)+f(8)+f(4)}
 async function enhancePhoto(file,ready){
   const url=URL.createObjectURL(file);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
-  let w=im.naturalWidth,h=im.naturalHeight;if(w>=1280&&w<=1440&&h>w)ready=true;
+  let w=im.naturalWidth,h=im.naturalHeight;if(w>=1280&&w<=1440&&h>w)ready=true;const land=w>h*1.15;
   const keep=ready&&/jpe?g|webp/i.test(file.type||file.name||"")&&w<=1440&&h<=3200;
   if(keep){URL.revokeObjectURL(url);return Object.assign(sampleBg(im),{blob:file,ready:true})}
-  const tw=Math.min(1170,Math.max(900,w));let sc=tw/w;if(h*sc>2700)sc=2700/h;const W=Math.round(w*sc),H=Math.round(h*sc);
+  const tw=land?Math.min(2560,w):Math.min(1170,Math.max(900,w));let sc=tw/w;if(h*sc>2700)sc=2700/h;const W=Math.round(w*sc),H=Math.round(h*sc);
   let src=im;if(sc>1.6){const mid=document.createElement("canvas");mid.width=Math.round(w*Math.sqrt(sc));mid.height=Math.round(h*Math.sqrt(sc));const m2=mid.getContext("2d");m2.imageSmoothingQuality="high";m2.drawImage(im,0,0,mid.width,mid.height);src=mid}
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d");cx.imageSmoothingQuality="high";cx.drawImage(src,0,0,W,H);URL.revokeObjectURL(url);
-  if(!ready){const d=cx.getImageData(0,0,W,H),p=d.data,o=new Uint8ClampedArray(p.length);const amt=sc>1.2?.55:.35;
+  if(!ready&&!(land&&w>=1600)){const d=cx.getImageData(0,0,W,H),p=d.data,o=new Uint8ClampedArray(p.length);const amt=sc>1.2?.55:.35;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;
     for(let c=0;c<3;c++){let v=p[i+c];if(x>0&&x<W-1&&y>0&&y<H-1){const n=(p[i+c-4]+p[i+c+4]+p[i+c-W*4]+p[i+c+W*4])/4;v=v+(v-n)*amt}o[i+c]=v}
     const r=o[i],g=o[i+1],b=o[i+2],L=.299*r+.587*g+.114*b;
     for(let c=0;c<3;c++){let v=o[i+c];v=L+(v-L)*1.1;v=(v-128)*1.05+130;o[i+c]=v}o[i+3]=255}
   d.data.set(o);cx.putImageData(d,0,0)}
-  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",ready?.93:.86));
-  const out=Object.assign(sampleBg(cv),{blob,ready});cv.width=cv.height=0;if(src!==im)src.width=src.height=0;return out;
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",ready?.93:land?.9:.86));
+  const out=Object.assign(sampleBg(cv),{blob,ready,wide:land?1:0});cv.width=cv.height=0;if(src!==im)src.width=src.height=0;return out;
 }
 function sampleBg(cv){
   const sm=document.createElement("canvas");sm.width=40;sm.height=80;const s2=sm.getContext("2d");s2.drawImage(cv,0,0,40,80);const q=s2.getImageData(0,0,40,80).data;sm.width=sm.height=0;
@@ -1411,7 +1413,7 @@ async function addPhotos(files){
       const us=all("ubg");const old=(src&&us.find(u=>u.src===src))||us.filter(u=>!u.src).map(u=>[u,phDist(u.ph,e.ph)]).filter(x=>x[1]<60).sort((a,b)=>a[1]-b[1]).map(x=>x[0])[0];
       if(old){if(String(old.assetId).startsWith("local:"))idbDel(old.assetId);const k=old._k||"ubg_"+old.id;delete S.items[k];persist(k,null);rep++;
         if(meta().bgPin==="u:"+old.id)setMetaQ({bgPin:"u:"+nid},true)}}
-    put({kind:"ubg",id:nid,assetId:r.id,n:"My photo",src,m:e.m,ph:e.ph,acc:e.acc,fx:e.fx,created:Date.now()},true);n++}catch(err){}}
+    put({kind:"ubg",id:nid,assetId:r.id,n:"My photo",src,m:e.m,ph:e.ph,acc:e.acc,fx:e.fx,wide:e.wide?1:0,created:Date.now()},true);n++}catch(err){}}
   if(hd)setMetaQ({hdDone:true},true);
   render();toast(n?(rep?`${n} HD backgrounds ✨ (${rep} old copies replaced)`:`Added ${n} background${n>1?"s":""} ✨`):"Couldn't add those photos",3000);return n;
 }
