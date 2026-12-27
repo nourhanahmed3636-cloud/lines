@@ -1456,6 +1456,10 @@ function hdBanner(){if(meta().hdDone)return "";
   <div class="hdrow"><input id="hd-code" placeholder="Paste code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button data-act="hdget">Get</button></div>
   <label class="hdalt">or choose files<input type="file" id="hd-f" accept=".zip,application/zip,.json,application/json,image/*" multiple hidden></label></div>
   <button class="iconbtn" data-act="hdx" aria-label="Dismiss" style="width:30px;height:30px;border-radius:10px;align-self:flex-start">×</button></div>`}
+/* drop pictures (or a backup / pack) from Finder anywhere on the window: the Mac app has no file chooser */
+{const hasF=ev=>ev.dataTransfer&&[...(ev.dataTransfer.types||[])].includes("Files");
+document.addEventListener("dragover",ev=>{if(hasF(ev)){ev.preventDefault();ev.dataTransfer.dropEffect="copy"}});
+document.addEventListener("drop",async ev=>{if(!hasF(ev))return;ev.preventDefault();const fs=[...ev.dataTransfer.files];if(!fs.length)return;const open=!!document.querySelector("#s-bg");const n=await importAny(fs);if(n&&open){closeSheet(true);settingsSheet()}})}
 document.addEventListener("change",async ev=>{if(ev.target&&ev.target.id==="hd-f"){const fs=[...ev.target.files];if(fs.length)await importAny(fs)}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target&&ev.target.id==="hd-code"){ev.preventDefault();hdUnlock(ev.target.value)}});
 /* HD pack: kept on the site locked with a private code (AES-GCM), so it isn't public */
@@ -3641,7 +3645,7 @@ function settingsSheet(){
    <div class="bgpick" id="s-bg">${bgList().filter(k=>!bgHid().includes(k)).map(k=>{const b=bgInfo(k);return `<button data-v="${k}" class="${(m.bgPin||CURBG)===k?"on":""}"><img alt="" loading="lazy" decoding="async" src="${bgSrc(k,true)}"${bgInfo(k).src&&String(bgInfo(k).src).startsWith("local:")?` data-lid="${bgInfo(k).src}"`:""}><span>${b.m==="dark"?"🌙":"☀️"}</span><i data-del="${k}" aria-label="Remove">×</i></button>`}).join("")}</div>
    ${bgHid().filter(k=>bgInfo(k)).length?`<label class="l">Removed · tap to bring back</label><div class="bgpick bghid" id="s-bgh">${bgHid().filter(k=>bgInfo(k)).map(k=>`<button data-v="${k}"><img alt="" loading="lazy" src="${bgSrc(k,true)}"><b>↺</b></button>`).join("")}</div>`:""}
    <label class="btn soft block" style="margin-top:12px">📷 Add from Photos or Files<input type="file" id="s-photos" accept="image/*,.zip,application/zip,.json,application/json" multiple hidden></label>
-   <div class="muted" style="margin-top:8px;line-height:1.6">Your photos are sharpened, colour-boosted and sized for your screen, then saved privately on this phone. Buttons take each background's colours.</div>
+   <div class="muted" style="margin-top:8px;line-height:1.6">Your photos are sharpened, colour-boosted and sized for your screen, then saved privately on this phone. Buttons take each background's colours.${window.LINES_MAC?" On the Mac app, drag the pictures from Finder and drop them on this window.":""}</div>
    ${bgAddBlock()}
    <label class="l">Sound effects</label><div class="sel3" id="s-snd"><button type="button" data-v="1" class="${m.sound!==false?"on":""}">🔊 On</button><button type="button" data-v="0" class="${m.sound===false?"on":""}">🔇 Off</button></div>
    <label class="l">Daily review reminder</label><input type="time" id="s-time" value="${esc(m.reviewTime||"21:00")}">
